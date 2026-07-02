@@ -10,6 +10,27 @@ targets — see `README.md` and the spec at
 
 ## [Unreleased]
 
+### Changed
+- **L1 now validates against the vendored upstream `envelope.v2.json`**
+  (eidolons-ecl commit `1ba6073`, the same pin as the contract set) instead of
+  a locally-patched v1 schema. A v2.0 envelope carrying the optional §6.5 ISE
+  trust-hierarchy block previously failed L1 (`additionalProperties: false`,
+  no `ise` definition) even though Junction advertises ECL v2.0.2 support —
+  the F1-reflection open item. The v2 schema also accepts `envelope_version`
+  `1.1`/`1.2` per the ECL §1.1.1 pattern, superseding the local
+  `^[12]\.0(\.\d+)?$` widening. The only remaining vendor patch is the
+  Go-compatible `artifact.path` regex (traversal check stays in
+  `envelope.Validate`).
+- `Envelope` gains a raw-JSON `Ise` field so Read → Emit round-trips preserve
+  the ISE block instead of silently dropping it. Junction transports and
+  schema-validates the block but does not interpret it (S-gates are receiver
+  policy).
+
+### Fixed
+- `internal/schemas/VERSION` claimed the vendored schemas came from
+  "eidolons-ecl v1.0.0"; it now records the actual pinned ref + tag
+  (`1ba60738… / v2.0.2`), matching the `internal/contracts/VERSION` format.
+
 ## [0.3.0] - 2026-06-10
 
 ### Changed
