@@ -28,10 +28,10 @@ func validateArtifactPath(path string) error {
 }
 
 // schemaID is the canonical $id of the envelope schema as declared in the
-// vendored envelope.v1.json. The jsonschema/v5 loader uses this as the
+// vendored envelope.v2.json. The jsonschema/v5 loader uses this as the
 // registration key when we add sub-schemas by their declared $id.
 const (
-	envelopeSchemaID   = "https://github.com/Rynaro/eidolons-ecl/blob/v2.0.0/schemas/envelope.v1.json"
+	envelopeSchemaID   = "https://github.com/Rynaro/eidolons-ecl/blob/v2.0.0/schemas/envelope.v2.json"
 	performativeID     = "https://github.com/Rynaro/eidolons-ecl/blob/v2.0.0/schemas/performative.v1.json"
 	contextDeltaID     = "https://github.com/Rynaro/eidolons-ecl/blob/v2.0.0/schemas/context-delta.v1.json"
 )
@@ -46,8 +46,9 @@ var (
 	schemaOnce        sync.Once
 )
 
-// getSchema returns the compiled ECL envelope v1.0 JSON schema, compiling it
-// on first call.
+// getSchema returns the compiled ECL envelope v2.0 JSON schema (which also
+// accepts v1.0–v1.2 envelopes per the §7.3 compat window), compiling it on
+// first call.
 func getSchema() (*jsonschema.Schema, error) {
 	schemaOnce.Do(func() {
 		c := jsonschema.NewCompiler()
@@ -63,7 +64,7 @@ func getSchema() (*jsonschema.Schema, error) {
 			compiledSchemaErr = fmt.Errorf("envelope: loading context-delta schema: %w", err)
 			return
 		}
-		if err := c.AddResource(envelopeSchemaID, bytes.NewReader(schemas.EnvelopeV1)); err != nil {
+		if err := c.AddResource(envelopeSchemaID, bytes.NewReader(schemas.EnvelopeV2)); err != nil {
 			compiledSchemaErr = fmt.Errorf("envelope: loading envelope schema: %w", err)
 			return
 		}
@@ -78,7 +79,7 @@ func getSchema() (*jsonschema.Schema, error) {
 	return compiledSchema, compiledSchemaErr
 }
 
-// Validate validates the envelope against the ECL v1.0 JSON schema (L1 check)
+// Validate validates the envelope against the ECL v2.0 JSON schema (L1 check)
 // and then checks the performative against the closed set of 10 (spec §2).
 //
 // The envelope is re-serialised to a map[string]any before schema validation
@@ -125,8 +126,7 @@ func (e *Envelope) Validate() error {
 // ValidateBytes validates raw JSON bytes (as would be read from a sidecar
 // file) against the ECL envelope schema without first deserialising to the
 // Go struct. Useful for verifying envelopes whose structure may not match
-// the current Envelope type (e.g. v2 example envelopes that include ISE
-// extensions not in the F1 struct).
+// the current Envelope type.
 func ValidateBytes(data []byte) error {
 	schema, err := getSchema()
 	if err != nil {

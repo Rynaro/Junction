@@ -99,8 +99,9 @@ type Trace struct {
 	Tier  string `json:"tier"`
 }
 
-// Envelope is the canonical Go representation of an ECL v1.0 envelope
-// sidecar file. It mirrors the full structure of ecl-envelope.v1.json.
+// Envelope is the canonical Go representation of an ECL envelope sidecar
+// file (v1.x and v2.0). It mirrors the structure of envelope.v2.json, which
+// accepts v1.x envelopes per the §7.3 compatibility window.
 //
 // Extension fields (x_*) are captured in Extensions to preserve round-trip
 // fidelity without polluting the typed surface.
@@ -122,6 +123,13 @@ type Envelope struct {
 	Assumptions      []string         `json:"assumptions,omitempty"`
 	Integrity        Integrity        `json:"integrity"`
 	Trace            Trace            `json:"trace"`
+
+	// Ise carries the optional ECL v2.0 §6.5 ISE trust-hierarchy block as
+	// raw JSON. Junction transports and schema-validates it but does not
+	// interpret it — the S-gates (auto_route/auto_merge/auto_deploy) are
+	// receiver policy, out of harness scope. Kept raw so round-trip (Read →
+	// Emit) preserves the block byte-compatibly instead of dropping it.
+	Ise json.RawMessage `json:"ise,omitempty"`
 
 	// Extensions captures any x_* vendor extension fields.
 	Extensions map[string]json.RawMessage `json:"-"`

@@ -173,8 +173,9 @@ func TestValidate_BadEnvelopeVersion(t *testing.T) {
 	t.Parallel()
 	dir := fixturesDir(t)
 
-	// Versions outside the ^[12]\.0(\.\d+)?$ window must be rejected.
-	invalid := []string{"3.0", "1.1", "0.9", "2.1", "foo"}
+	// Versions outside the upstream ^(1\.[012]|2\.0)(\.\d+)?$ window
+	// (ECL §1.1.1) must be rejected.
+	invalid := []string{"3.0", "1.3", "0.9", "2.1", "foo"}
 	for _, ver := range invalid {
 		ver := ver
 		t.Run(ver, func(t *testing.T) {
@@ -195,15 +196,16 @@ func TestValidate_BadEnvelopeVersion(t *testing.T) {
 	}
 }
 
-// GIVEN an envelope with envelope_version in the ECL §7.3 compat window (v1.0 or v2.0)
+// GIVEN an envelope with envelope_version in the ECL §7.3 compat window (v1.0–v1.2 or v2.0)
 // WHEN Validate runs
 // THEN it returns nil (widening resolves OQ-23 / Friction-5).
 func TestValidate_EnvelopeVersionCompat(t *testing.T) {
 	t.Parallel()
 	dir := fixturesDir(t)
 
-	// All these must be accepted by the widened ^[12]\.0(\.\d+)?$ regex.
-	valid := []string{"1.0", "1.0.0", "1.0.1", "2.0", "2.0.0", "2.0.1"}
+	// All these must be accepted by the upstream ^(1\.[012]|2\.0)(\.\d+)?$
+	// pattern (ECL §1.1.1 / §7.3 compat window).
+	valid := []string{"1.0", "1.0.0", "1.0.1", "1.1", "1.2", "2.0", "2.0.0", "2.0.2"}
 	for _, ver := range valid {
 		ver := ver
 		t.Run(ver, func(t *testing.T) {

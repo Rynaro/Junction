@@ -181,9 +181,11 @@ The two-phase execution model: invoke(assemble) → host LLM reasons → invoke(
 - **ECL** — Eidolons Communication Layer (envelopes, performatives, contracts) at https://github.com/Rynaro/eidolons-ecl
 - **Eidolons nexus** — roster, harness CLI, and methodology cortex at https://github.com/Rynaro/eidolons
 
-Junction vendors the ECL v2.0.2 directed-edge contract set (commit
-`1ba60738df4631e75220c38e1921abfe5ec88a1d`). The L1 schema accepts `envelope_version`
-values matching `^[12]\.0(\.\d+)?$` (ECL §7.3 compatibility window through 2027-05-13);
+Junction vendors the ECL v2.0.2 directed-edge contract set AND the ECL v2.0
+envelope schema (both from commit `1ba60738df4631e75220c38e1921abfe5ec88a1d`).
+L1 validates against upstream `envelope.v2.json`: `envelope_version` values
+matching `^(1\.[012]|2\.0)(\.\d+)?$` are accepted (ECL §1.1.1, §7.3 compatibility
+window through 2027-05-13), including the optional §6.5 ISE trust-hierarchy block;
 L3/L4 remain the semantic gate for edge and performative enforcement. The vendored set
 covers 45 directed edges: the original 24 (18 Eidolon-to-Eidolon + 6 human-origin),
 11 Kupo executor edges (ECL #9), and 10 Vivi succession edges (ECL #10). The
