@@ -7,7 +7,7 @@
     {
       "step_id": "S0",
       "from": {"eidolon": "human",  "version": "n/a"},
-      "to":   {"eidolon": "atlas",  "version": "1.12.1"},
+      "to":   {"eidolon": "atlas",  "version": "1.13.0"},
       "performative": "REQUEST",
       "edge_origin": "roster",
       "objective": "Scout the Junction dispatch path and produce a seam report.",
@@ -21,8 +21,8 @@
     },
     {
       "step_id": "S1",
-      "from": {"eidolon": "atlas",   "version": "1.12.1"},
-      "to":   {"eidolon": "spectra", "version": "4.9.1"},
+      "from": {"eidolon": "atlas",   "version": "1.13.0"},
+      "to":   {"eidolon": "spectra", "version": "4.11.0"},
       "performative": "INFORM",
       "edge_origin": "roster",
       "objective": "Refine the scout findings into a decision-ready specification for F9-S0.",
@@ -31,8 +31,8 @@
     },
     {
       "step_id": "S2",
-      "from": {"eidolon": "spectra", "version": "4.9.1"},
-      "to":   {"eidolon": "apivr",   "version": "3.7.1"},
+      "from": {"eidolon": "spectra", "version": "4.11.0"},
+      "to":   {"eidolon": "apivr",   "version": "3.8.0"},
       "performative": "DELEGATE",
       "edge_origin": "roster",
       "objective": "Implement the plan.json ingestion seam per the round-6 spec.",
