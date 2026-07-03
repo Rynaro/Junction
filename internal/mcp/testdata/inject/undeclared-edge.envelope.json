@@ -1,0 +1,31 @@
+{
+  "envelope_version": "2.0",
+  "message_id": "35b2da2f-ebfc-4d2c-8522-8bf8e3b7422d",
+  "thread_id": "a8c1db38-6896-4b6d-bbc3-12b63a4cd500",
+  "parent_id": null,
+  "from": { "eidolon": "idg", "version": "1.1.5" },
+  "to": { "eidolon": "atlas", "version": "1.4.2" },
+  "performative": "REQUEST",
+  "edge_origin": "roster",
+  "objective": "harness.inject undeclared-edge fixture — no idg-to-atlas.yaml contract exists (L3 refuse).",
+  "artifact": {
+    "kind": "scout-report",
+    "schema_version": "1.0",
+    "path": "payload.md",
+    "sha256": "686fa387caa368e6bbbfd5085808871aad7a3f50bc6f999c37cb8eb2d5ebdbab",
+    "size_bytes": 317
+  },
+  "constraints": {
+    "trust_level": "standard"
+  },
+  "integrity": {
+    "method": "sha256",
+    "value": "686fa387caa368e6bbbfd5085808871aad7a3f50bc6f999c37cb8eb2d5ebdbab"
+  },
+  "trace": {
+    "ts": "2026-07-03T00:00:00Z",
+    "host": "raw",
+    "model": "test",
+    "tier": "standard"
+  }
+}

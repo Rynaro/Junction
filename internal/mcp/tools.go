@@ -45,7 +45,8 @@ func NewRegistryWithServer(reg *contract.Registry, srv *Server) *Registry {
 	r.register(runDef(), makeRunHandler(srv))
 	r.register(verifyDef(), handleVerify)
 	r.register(injectDef(), handleInject)
-	_ = reg // held for future use when harness.inject gains contract validation
+	_ = reg // unused: verifyEnvelope (shared by harness.verify/harness.inject) builds its
+	// own fresh contract.Registry per call rather than reusing the one passed in here.
 	return r
 }
 
@@ -108,26 +109,28 @@ func planFromPromptDef() ToolDef {
 	})
 	return ToolDef{
 		Name: "harness.plan_from_prompt",
-		Description: "STUB (v0.1) — In the two-phase Junction model the host LLM (Claude Code) is the " +
-			"planner; Junction executes the plan. This tool is reserved for future use when an " +
-			"automated plan-generation path is added. For now, construct a plan.json manually " +
-			"(see §7.5 of the Junction spec) and call harness.run with its path.",
+		Description: "STUB (by design, not a v0.1 placeholder) — In the two-phase Junction model the host LLM " +
+			"(Claude Code) is the planner; Junction executes the plan. This tool intentionally has no " +
+			"plan-generation implementation and is not on a roadmap to gain one. Construct a plan.json " +
+			"manually (see §7.5 of the Junction spec) and call harness.run with its path.",
 		InputSchema: schema,
 	}
 }
 
-// handlePlanFromPrompt is a v0.1 stub. The host LLM (Claude Code) is the
-// planner in the two-phase model (round-6 §0, §5.2). Junction executes plans
-// authored by the LLM — it does not generate them. This stub is clearly
-// flagged in the inputSchema description so callers understand the limitation.
+// handlePlanFromPrompt is a permanent stub by design — not a "not yet
+// implemented" placeholder. The host LLM (Claude Code) is the planner in the
+// two-phase model (round-6 §0, §5.2). Junction executes plans authored by the
+// LLM — it does not generate them, and this tool has no roadmap item to add
+// that. The stub is clearly flagged in the inputSchema description so
+// callers understand the limitation is intentional.
 func handlePlanFromPrompt(_ context.Context, args json.RawMessage) (json.RawMessage, error) {
 	var in planFromPromptInput
 	if err := json.Unmarshal(args, &in); err != nil {
 		return nil, fmt.Errorf("harness.plan_from_prompt: invalid arguments: %w", err)
 	}
 	result := map[string]interface{}{
-		"stub":    true,
-		"message": "harness.plan_from_prompt is not implemented in v0.1 — the host LLM is the planner. Construct a plan.json per §7.5 and call harness.run with its path.",
+		"stub":        true,
+		"message":     "harness.plan_from_prompt has no plan-generation implementation by design — the host LLM is the planner. Construct a plan.json per §7.5 and call harness.run with its path.",
 		"prompt_echo": in.Prompt,
 	}
 	return mustMarshal(result), nil
@@ -206,7 +209,7 @@ func makeRunHandler(srv *Server) HandlerFunc {
 // v0.2: srv is used to inject the reasoning step into ContainerExecutor.
 // srv may be nil (backward compat / non-MCP callers).
 func runPlanInProcess(ctx context.Context, p plan.Plan, planPath string, srv *Server) (json.RawMessage, error) {
-	traceRoot := trace.DefaultTraceRoot
+	traceRoot := trace.ResolveTraceRoot("")
 
 	reg, _ := contract.NewRegistryFromFS(contracts.Contracts, ".")
 	opts := plan.ExecutorOptions{
@@ -281,7 +284,7 @@ func runEnvelopeShellOut(ctx context.Context, envelopePath string) (json.RawMess
 		"exit_code":  exitCode,
 		"plan_path":  envelopePath,
 		"thread_id":  "",
-		"trace_root": trace.DefaultTraceRoot,
+		"trace_root": trace.ResolveTraceRoot(""),
 	}
 	return mustMarshal(result), nil
 }
@@ -340,13 +343,42 @@ func handleVerify(_ context.Context, args json.RawMessage) (json.RawMessage, err
 		return nil, fmt.Errorf("harness.verify: envelope_path is required")
 	}
 
-	var errs []string
-
-	// L1 — schema validation.
 	raw, err := os.ReadFile(in.EnvelopePath)
 	if err != nil {
 		return nil, fmt.Errorf("harness.verify: reading envelope: %w", err)
 	}
+
+	_, errs := verifyEnvelope(raw, func(e *envelope.Envelope) string {
+		return resolveArtifactPath(in.EnvelopePath, e.Artifact.Path)
+	})
+
+	result := map[string]interface{}{
+		"ok":            len(errs) == 0,
+		"errors":        errs,
+		"envelope_path": in.EnvelopePath,
+	}
+	return mustMarshal(result), nil
+}
+
+// verifyEnvelope runs L1 (schema), L2 (integrity), L3 (edge), and L4
+// (performative) checks against raw envelope bytes. It is shared by
+// harness.verify and harness.inject (internal/mcp/inject.go) so the two
+// tools' contract enforcement never diverges — harness.inject's ISE gates
+// (ECL §6.5) layer on top of this, they do not replace it.
+//
+// resolveArtifact receives the parsed envelope and returns the file path to
+// hash for the L2 integrity check — callers resolve this differently
+// depending on whether the envelope came from a file on disk or was passed
+// inline (see harness.inject's payload_path handling).
+//
+// Returns the parsed envelope (nil only when the bytes could not be
+// unmarshalled as JSON at all — callers should treat a nil envelope as an
+// unrecoverable parse failure already reflected in errs) and the
+// accumulated error strings from every check that ran.
+func verifyEnvelope(raw []byte, resolveArtifact func(*envelope.Envelope) string) (*envelope.Envelope, []string) {
+	var errs []string
+
+	// L1 — schema validation.
 	if err := envelope.ValidateBytes(raw); err != nil {
 		errs = append(errs, "L1: "+err.Error())
 	}
@@ -355,71 +387,37 @@ func handleVerify(_ context.Context, args json.RawMessage) (json.RawMessage, err
 	env := &envelope.Envelope{}
 	if parseErr := json.Unmarshal(raw, env); parseErr != nil {
 		errs = append(errs, "parse: "+parseErr.Error())
-	} else {
-		// L2 — integrity.
-		artPath := in.EnvelopePath[:strings.LastIndex(in.EnvelopePath, "/")+1] + env.Artifact.Path
-		if strings.LastIndex(in.EnvelopePath, "/") < 0 {
-			artPath = env.Artifact.Path
-		}
-		if intErr := env.VerifyIntegrity(artPath); intErr != nil {
-			errs = append(errs, "L2: "+intErr.Error())
-		}
-
-		// L3+L4 — contract registry (edge_origin aware).
-		reg, loadErrs := contract.NewRegistryFromFS(contracts.Contracts, ".")
-		for _, le := range loadErrs {
-			errs = append(errs, "contract-load: "+le.Error())
-		}
-		if checkErr := reg.CheckWithOrigin(env.From.Eidolon, env.To.Eidolon, env.Performative, env.EdgeOrigin); checkErr != nil {
-			errs = append(errs, "L3/L4: "+checkErr.Error())
-		}
+		return nil, errs
 	}
 
-	result := map[string]interface{}{
-		"ok":           len(errs) == 0,
-		"errors":       errs,
-		"envelope_path": in.EnvelopePath,
+	// L2 — integrity.
+	artPath := resolveArtifact(env)
+	if intErr := env.VerifyIntegrity(artPath); intErr != nil {
+		errs = append(errs, "L2: "+intErr.Error())
 	}
-	return mustMarshal(result), nil
+
+	// L3+L4 — contract registry (edge_origin aware).
+	reg, loadErrs := contract.NewRegistryFromFS(contracts.Contracts, ".")
+	for _, le := range loadErrs {
+		errs = append(errs, "contract-load: "+le.Error())
+	}
+	if checkErr := reg.CheckWithOrigin(env.From.Eidolon, env.To.Eidolon, env.Performative, env.EdgeOrigin); checkErr != nil {
+		errs = append(errs, "L3/L4: "+checkErr.Error())
+	}
+
+	return env, errs
 }
 
-// ─── Tool 4: harness.inject ──────────────────────────────────────────────────
-
-func injectDef() ToolDef {
-	schema := mustMarshal(map[string]interface{}{
-		"type": "object",
-		"properties": map[string]interface{}{
-			"thread_id": map[string]interface{}{
-				"type":        "string",
-				"description": "The Junction thread ID to inject the envelope into.",
-			},
-			"envelope": map[string]interface{}{
-				"type":        "object",
-				"description": "STUB (v0.1) — harness.inject is not implemented in v0.1. See roadmap (F9 § inject). The envelope object is accepted but not processed.",
-			},
-		},
-		"required": []string{"thread_id", "envelope"},
-	})
-	return ToolDef{
-		Name: "harness.inject",
-		Description: "STUB (v0.1) — Inject a human-authored ECL envelope into a running Junction thread " +
-			"(enforces §5.7/§6.5 constraints). Not implemented in v0.1; see roadmap. " +
-			"Returns ok:false with a descriptive error.",
-		InputSchema: schema,
+// resolveArtifactPath resolves artifactRelPath relative to the directory
+// containing envelopePath — the sidecar-next-to-artifact convention every
+// envelope on disk follows. If envelopePath has no directory component,
+// artifactRelPath is returned unchanged (resolved relative to cwd).
+func resolveArtifactPath(envelopePath, artifactRelPath string) string {
+	idx := strings.LastIndex(envelopePath, "/")
+	if idx < 0 {
+		return artifactRelPath
 	}
-}
-
-// handleInject is a v0.1 stub. Human-in-the-loop injection (§5.7/§6.5) is
-// deferred to a later story. The stub returns ok:false with a clear message
-// so callers know it is not silently dropping the request.
-func handleInject(_ context.Context, args json.RawMessage) (json.RawMessage, error) {
-	var raw map[string]json.RawMessage
-	_ = json.Unmarshal(args, &raw)
-	result := map[string]interface{}{
-		"ok":    false,
-		"error": "harness.inject is stubbed in v0.1 — see roadmap (F9 inject story). Envelope injection will enforce §5.7/§6.5 constraints when implemented.",
-	}
-	return mustMarshal(result), nil
+	return envelopePath[:idx+1] + artifactRelPath
 }
 
 // ─── helpers ─────────────────────────────────────────────────────────────────

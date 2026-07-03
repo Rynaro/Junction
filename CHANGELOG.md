@@ -10,6 +10,94 @@ targets — see `README.md` and the spec at
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-07-03
+
+### Added
+- **`harness.inject` implemented** — human/orchestrator-in-the-loop typed-envelope
+  injection into a running Junction thread (Junction spec §5.7 F-HUMAN-EDGE;
+  ECL §6.5 ISE trust hierarchy). Previously a v0.1 stub returning `ok:false`
+  unconditionally. New pipeline in `internal/mcp/inject.go`:
+  - Runs the exact same L1 (schema) / L2 (integrity) / L3 (edge) / L4
+    (performative) checks as `harness.verify`, via a new shared
+    `verifyEnvelope` helper in `internal/mcp/tools.go` — no duplicated
+    verification logic between the two tools.
+  - **ISE enforcement (ECL §6.5).** Gate S-1 (shape): a present `ise` block
+    must carry `assertion_grade` from the closed set `{unverified,
+    self-attested, validated, human-reviewed}` (§6.5.2). Gate S-2
+    (authorization, MUST): a `DECIDE`/`DELEGATE` envelope is refused when
+    `ise.receiver_authorization.auto_route=false` (§6.5.6) — injecting a
+    routing/delegating decision is itself an act of automatic routing, which
+    that flag explicitly withholds authorization for. Gate S-3 (trust floor):
+    `constraints.trust_level=high` without an `ise` block is refused.
+    `harness.inject` always enforces the **ECL 2.1-promoted MUST** posture for
+    S-3 (§6.5.5) rather than 2.0's SHOULD-level warning, regardless of the
+    envelope's own declared `envelope_version` — injection is a
+    human-in-the-loop trust boundary and adopts the strictest available
+    posture.
+  - Input: `thread_id` (required) plus exactly one of `envelope_path` or
+    inline `envelope`, plus optional `payload_path` (required when `envelope`
+    is inline, since there is no envelope file to resolve `artifact.path`
+    relative to).
+  - On accept: the envelope is recorded to
+    `<trace_root>/<thread_id>/inject/<message_id>.envelope.json`, a
+    `human_inject` trace event carrying the L1-L4 verdicts and an ISE summary
+    is appended, and the tool returns `{ok:true, thread_id, message_id,
+    event_seq, recorded_path}`.
+  - On refuse: a `refuse` trace event carrying the joined refusal reasons is
+    appended, and the tool returns `{ok:false, errors:[...]}`.
+  - Also refuses on a `thread_id` mismatch between the request and the
+    envelope's own `thread_id` field.
+- `internal/envelope`: `Envelope` gains an optional `ISE` field (`ISE`,
+  `ISEProvenance`, `ISELateralConsult`, `ISEReceiverAuthorization` types)
+  mirroring ECL v2.0 §6.5's `ise` block, plus `AutoRouteAllowed` /
+  `AutoMergeAllowed` / `AutoDeployAllowed` default-aware accessors (§6.5.3
+  defaults: `auto_route` true, `auto_merge`/`auto_deploy` false when absent).
+- `internal/trace`: `AppendHumanInject` and `AppendRefuse` journal methods;
+  `ResolveTraceRoot` (explicit override → `JUNCTION_TRACE_ROOT` env →
+  `DefaultTraceRoot`) — `JUNCTION_TRACE_ROOT` is now actually read; previously
+  it was documented but never consulted by any code path. `ReadAllForThread`
+  reads a thread's trace with automatic fallback to the legacy layout (see
+  Changed below). `CountEvents` on `Journal` for a stable 1-indexed event
+  sequence number (backs `harness.inject`'s `event_seq`).
+
+### Changed
+- **BREAKING: trace-root reconciliation to ECL §5.1.1.** Default trace root
+  moves from `.junction/threads/` (nested `<root>/<thread_id>/trace.jsonl`
+  per thread) to `.eidolons/.trace/` with a **flat** `<thread_id>.jsonl` file
+  per thread — the exact path ECL §5.1.1 mandates. `JUNCTION_TRACE_ROOT` still
+  overrides (now via `trace.ResolveTraceRoot`, wired into both `cmd/junction`
+  and `internal/mcp`). Threads created before 0.4.0 remain readable:
+  `trace.ReadAllForThread` tries the new flat path first and falls back to
+  the legacy nested path (`LegacyTraceRoot`/`LegacyTracePath`) — read-side
+  compatibility only, nothing writes the legacy layout anymore.
+- `internal/schemas/envelope.v1.json` (the vendored L1 schema) gains an
+  optional `ise` property + `$defs.ise`, mirroring ECL v2.0 §6.5's shape
+  (`assertion_grade` + `provenance` + `receiver_authorization` — the v2.1
+  `verification` sub-object, §6.5.8, is intentionally not vendored) so
+  `harness.inject` can enforce the ISE gates. Additive and
+  backward-compatible, in the same tolerant-reader spirit as 0.2.0's
+  `envelope_version` compat-window relaxation — `internal/schemas/VERSION`
+  stays pinned at `eidolons-ecl v1.0.0`, this is not a v2-native schema
+  upgrade.
+- Tool descriptions no longer say "v0.1": `harness.inject`'s description now
+  reflects its real behavior; `harness.plan_from_prompt`'s stub language is
+  reworded to "stub by design" (it has no roadmap to gain an implementation —
+  the host LLM is the planner) rather than reading like a temporary
+  placeholder. Updated in the tool registry (`internal/mcp/tools.go`,
+  `internal/mcp/inject.go`), the generated skill card
+  (`internal/mcp/install.go`), and `README.md`'s tools table.
+- Version bumped 0.3.0 → 0.4.0 (`cmd/junction/main.go`'s `Version` dev
+  default; `README.md`'s quickstart examples).
+
+### Notes
+- `harness.plan_from_prompt` remains an intentional, permanent stub — the
+  host LLM is the planner in the two-phase model; this Wave did not touch it.
+- The CLI-level `junction inject` subcommand (terminal, not MCP) remains an
+  unimplemented Phase 2+ stub — a distinct surface from the `harness.inject`
+  **MCP tool** implemented here. See `README.md`'s subcommand reference.
+- No crystalium/memory calls were added (deferred to 0.5 per the campaign
+  plan).
+
 ## [0.3.0] - 2026-06-10
 
 ### Changed

@@ -1,0 +1,37 @@
+{
+  "envelope_version": "2.0",
+  "message_id": "fc6143c4-f1d2-45d4-b1f8-1468ae2d77f6",
+  "thread_id": "a6e90c74-341f-4dd0-a255-ef89811682a2",
+  "parent_id": null,
+  "from": { "eidolon": "atlas", "version": "1.4.2" },
+  "to": { "eidolon": "spectra", "version": "4.2.11" },
+  "performative": "PROPOSE",
+  "edge_origin": "roster",
+  "objective": "harness.inject happy-path fixture — schema/integrity/edge/performative/ISE all valid.",
+  "artifact": {
+    "kind": "scout-report",
+    "schema_version": "1.0",
+    "path": "payload.md",
+    "sha256": "686fa387caa368e6bbbfd5085808871aad7a3f50bc6f999c37cb8eb2d5ebdbab",
+    "size_bytes": 317
+  },
+  "constraints": {
+    "trust_level": "standard"
+  },
+  "ise": {
+    "assertion_grade": "validated",
+    "receiver_authorization": {
+      "auto_route": true
+    }
+  },
+  "integrity": {
+    "method": "sha256",
+    "value": "686fa387caa368e6bbbfd5085808871aad7a3f50bc6f999c37cb8eb2d5ebdbab"
+  },
+  "trace": {
+    "ts": "2026-07-03T00:00:00Z",
+    "host": "raw",
+    "model": "test",
+    "tier": "standard"
+  }
+}

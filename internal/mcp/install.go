@@ -70,9 +70,10 @@ orchestrates multi-Eidolon hand-offs via envelope-based dispatch.
 
 ### harness.plan_from_prompt
 
-Reserved for future use. In the two-phase Junction model the host LLM (Claude
-Code) is the planner; Junction executes the plan. For now, construct a
-plan.json manually (see the Junction spec §7.5) and call harness.run.
+STUB by design — not a "not yet implemented" placeholder. In the two-phase
+Junction model the host LLM (Claude Code) is the planner; Junction executes
+the plan. Construct a plan.json manually (see the Junction spec §7.5) and
+call harness.run.
 
 **Input:** ` + "`prompt`" + ` (string) — natural-language task description.
 
@@ -94,10 +95,23 @@ L4 (performative) checks.
 
 ### harness.inject
 
-STUB (v0.1). Human-in-the-loop envelope injection (§5.7/§6.5). Not
-implemented yet — returns ` + "`ok: false`" + ` with a descriptive error.
+Inject a human/orchestrator-authored ECL envelope into a running Junction
+thread (Junction spec §5.7 F-HUMAN-EDGE; ECL §6.5 ISE trust hierarchy). Runs
+the same L1-L4 checks as harness.verify, plus ISE enforcement: a malformed
+` + "`ise.assertion_grade`" + ` is refused (gate S-1); a DECIDE/DELEGATE
+envelope with ` + "`ise.receiver_authorization.auto_route: false`" + ` is
+refused (gate S-2, MUST); ` + "`constraints.trust_level: high`" + ` without
+an ` + "`ise`" + ` block is refused (gate S-3, enforced at the ECL 2.1
+promoted MUST posture regardless of the envelope's declared
+envelope_version).
 
-**Input:** ` + "`thread_id`" + ` (string), ` + "`envelope`" + ` (object).
+**Input:** ` + "`thread_id`" + ` (string, required); one of
+` + "`envelope_path`" + ` (string) or ` + "`envelope`" + ` (inline object);
+optional ` + "`payload_path`" + ` (string).
+
+**Output:** on accept, ` + "`ok: true`" + ` + ` + "`thread_id`" + `/
+` + "`message_id`" + `/` + "`event_seq`" + `/` + "`recorded_path`" + `; on
+refuse, ` + "`ok: false`" + ` + ` + "`errors`" + ` (list).
 
 ## Usage
 

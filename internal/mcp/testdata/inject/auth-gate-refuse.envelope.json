@@ -1,0 +1,37 @@
+{
+  "envelope_version": "2.0",
+  "message_id": "92db65cd-96da-4b3f-8a64-9541a2891241",
+  "thread_id": "adbd7d2e-964a-4d42-9904-601899d3bf54",
+  "parent_id": null,
+  "from": { "eidolon": "atlas", "version": "1.4.2" },
+  "to": { "eidolon": "kupo", "version": "1.0.0" },
+  "performative": "DELEGATE",
+  "edge_origin": "roster",
+  "objective": "harness.inject authorization-gate fixture — DELEGATE with auto_route:false (ISE S-2 refuse); otherwise schema/integrity/edge/performative all valid.",
+  "artifact": {
+    "kind": "scout-report",
+    "schema_version": "1.0",
+    "path": "payload.md",
+    "sha256": "686fa387caa368e6bbbfd5085808871aad7a3f50bc6f999c37cb8eb2d5ebdbab",
+    "size_bytes": 317
+  },
+  "constraints": {
+    "trust_level": "standard"
+  },
+  "ise": {
+    "assertion_grade": "validated",
+    "receiver_authorization": {
+      "auto_route": false
+    }
+  },
+  "integrity": {
+    "method": "sha256",
+    "value": "686fa387caa368e6bbbfd5085808871aad7a3f50bc6f999c37cb8eb2d5ebdbab"
+  },
+  "trace": {
+    "ts": "2026-07-03T00:00:00Z",
+    "host": "raw",
+    "model": "test",
+    "tier": "standard"
+  }
+}

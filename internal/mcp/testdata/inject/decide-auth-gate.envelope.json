@@ -1,0 +1,37 @@
+{
+  "envelope_version": "2.0",
+  "message_id": "4e9badf4-4983-4e22-8c55-80ce47d7df73",
+  "thread_id": "107ee4c0-f6de-4fe9-9f48-af41f8208a25",
+  "parent_id": null,
+  "from": { "eidolon": "human", "version": "n/a" },
+  "to": { "eidolon": "atlas", "version": "1.4.2" },
+  "performative": "DECIDE",
+  "edge_origin": "roster",
+  "objective": "harness.inject DECIDE + auto_route:false fixture — no vendored contract allows DECIDE at all (L3/L4 also refuses), so this exercises the ISE S-2 message alongside an independent L3/L4 refusal.",
+  "artifact": {
+    "kind": "prompt",
+    "schema_version": "1.0",
+    "path": "payload.md",
+    "sha256": "686fa387caa368e6bbbfd5085808871aad7a3f50bc6f999c37cb8eb2d5ebdbab",
+    "size_bytes": 317
+  },
+  "constraints": {
+    "trust_level": "standard"
+  },
+  "ise": {
+    "assertion_grade": "validated",
+    "receiver_authorization": {
+      "auto_route": false
+    }
+  },
+  "integrity": {
+    "method": "sha256",
+    "value": "686fa387caa368e6bbbfd5085808871aad7a3f50bc6f999c37cb8eb2d5ebdbab"
+  },
+  "trace": {
+    "ts": "2026-07-03T00:00:00Z",
+    "host": "raw",
+    "model": "test",
+    "tier": "standard"
+  }
+}

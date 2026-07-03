@@ -30,7 +30,7 @@ import (
 )
 
 // Version is overridden at build time via -ldflags "-X main.Version=...".
-var Version = "0.3.0-dev"
+var Version = "0.4.0-dev"
 
 // ECLVersion records the vendored ECL spec version Junction was built against.
 const ECLVersion = "2.0.2"
@@ -121,10 +121,7 @@ func runCmd(args []string) error {
 	}
 
 	// 2. Open a trace journal.
-	traceRoot := cfg.traceRoot
-	if traceRoot == "" {
-		traceRoot = trace.DefaultTraceRoot
-	}
+	traceRoot := trace.ResolveTraceRoot(cfg.traceRoot)
 	journal, err := trace.Open(traceRoot, env.ThreadID)
 	if err != nil {
 		return fmt.Errorf("run: opening trace journal: %w", err)
@@ -227,10 +224,7 @@ func runPlanCmd(cfg runConfig) error {
 	_ = cfg.enforce
 	_ = p.Enforce
 
-	traceRoot := cfg.traceRoot
-	if traceRoot == "" {
-		traceRoot = trace.DefaultTraceRoot
-	}
+	traceRoot := trace.ResolveTraceRoot(cfg.traceRoot)
 
 	journal, err := trace.Open(traceRoot, p.ThreadID)
 	if err != nil {
@@ -537,7 +531,7 @@ Exit codes:
   1   general error
 
 Env:
-  JUNCTION_TRACE_ROOT   override default trace root (.junction/threads/)
+  JUNCTION_TRACE_ROOT   override default trace root (.eidolons/.trace/)
   JUNCTION_CONTRACTS_DIR override default embedded contracts
 
   junction mcp serve
@@ -548,4 +542,3 @@ Phase 2+ commands (resume, trace, inject, stop, doctor) are not yet
 implemented in F1. mcp serve is implemented in F9-S6.
 `, Version, ECLVersion)
 }
-

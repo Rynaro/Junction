@@ -19,7 +19,7 @@ eidolons harness install
 This installs Junction into `~/.eidolons/cache/junction@<version>/junction` and resolves the version from GitHub Releases (or from `$JUNCTION_VERSION` if set). To pin a specific version:
 
 ```bash
-eidolons harness install 0.3.0
+eidolons harness install 0.4.0
 ```
 
 Verify the install with:
@@ -31,7 +31,7 @@ eidolons harness up
 This prints the binary path and confirms Docker is reachable. A successful output looks like:
 
 ```
-junction 0.3.0 (ECL 2.0.2)
+junction 0.4.0 (ECL 2.0.2)
 commit: <sha>
 built:  2026-06-10T00:00:00Z
 ```
@@ -77,7 +77,7 @@ Run it twice — the second run is a no-op and produces byte-identical output (i
 Step 4 references files under `examples/` — these ship with the Junction repository and aren't seeded into your project by `junction mcp install`. Get a copy:
 
 ```bash
-git clone --depth 1 --branch v0.3.0 https://github.com/Rynaro/Junction.git junction-repo
+git clone --depth 1 --branch v0.4.0 https://github.com/Rynaro/Junction.git junction-repo
 cd junction-repo
 ```
 
@@ -89,10 +89,10 @@ Start a Claude Code session in your project. The MCP server launches automatical
 
 | Tool | Status | Purpose |
 |---|---|---|
-| `harness.plan_from_prompt` | Stubbed in v0.1 | Reserved for future plan generation. Construct a `plan.json` manually (see §7.5 of the Junction spec). |
+| `harness.plan_from_prompt` | Stub by design | The host LLM is the planner, not Junction — this tool has no plan-generation implementation and none is planned. Construct a `plan.json` manually (see §7.5 of the Junction spec). |
 | `harness.run` | Implemented | Execute a Junction plan. Input: `plan_path` (string). Returns: `thread_id` and `trace_root`. |
 | `harness.verify` | Implemented | Verify an ECL envelope against L1–L4 (schema, integrity, edge, performative). Input: `envelope_path`. Returns: `ok` (bool) + `errors` (list). |
-| `harness.inject` | Stubbed in v0.1 | Human-in-the-loop envelope injection. Not implemented — returns `ok: false` with a descriptive error. |
+| `harness.inject` | Implemented (0.4.0) | Inject a human/orchestrator-authored ECL envelope into a running thread (Junction spec §5.7; ECL §6.5 ISE gates). Input: `thread_id` + one of `envelope_path`/`envelope` (+ optional `payload_path`). Returns: `ok:true` + `thread_id`/`message_id`/`event_seq`/`recorded_path` on accept, or `ok:false` + `errors` (list) on refuse. |
 
 **From Claude Code:** paste this canonical prompt to dispatch the quickstart example:
 
@@ -151,7 +151,9 @@ junction verify: PASS — <path>
 
 - `junction resume` — resume a paused trace
 - `junction trace` — inspect a trace journal
-- `junction inject` — inject an envelope into a running trace
+- `junction inject` — CLI-level envelope injection into a running trace. Not
+  yet implemented — this is a *different* surface from the `harness.inject`
+  **MCP tool**, which is implemented as of 0.4.0 (see the tools table above).
 - `junction stop` — stop a running harness
 - `junction doctor` — diagnose the environment
 
@@ -174,6 +176,10 @@ junction verify: PASS — <path>
 Junction is a host runtime; Eidolons are methodologies. The runtime itself executes only deterministic work (envelope I/O, contract checking, Eidolon invocation). The host LLM (Claude Code) is the planner — it decides what step comes next based on the prior step's output.
 
 The two-phase execution model: invoke(assemble) → host LLM reasons → invoke(package). In the first phase, Junction calls the Eidolon's `commands/<verb>.sh` entry point with the input envelope. The Eidolon runs deterministically (typically inside a container) and emits an output envelope. In the second phase, the host LLM reads the output, reasons about the next step, and either dispatches another envelope or terminates the chain. Every emitted artefact carries a SHA-256 integrity tag in its sidecar envelope.
+
+### Trace journal
+
+Every thread's append-only JSONL trace journal lives at `.eidolons/.trace/<thread_id>.jsonl` — a flat file per thread, matching ECL §5.1.1 exactly. Set `JUNCTION_TRACE_ROOT` to override the root, or pass `--trace-dir` to `junction run`. **0.4.0 breaking change:** prior versions wrote `.junction/threads/<thread_id>/trace.jsonl` (a nested directory per thread); that path is still read as a fallback for threads created before 0.4.0, but nothing writes to it anymore.
 
 ## Specifications
 

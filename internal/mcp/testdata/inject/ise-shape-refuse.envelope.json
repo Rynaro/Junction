@@ -1,0 +1,34 @@
+{
+  "envelope_version": "2.0",
+  "message_id": "68e81e0e-1a29-44a0-ae12-ba9f1eb50211",
+  "thread_id": "0f549a8d-85a8-4e43-b522-26d2dc7bb45e",
+  "parent_id": null,
+  "from": { "eidolon": "atlas", "version": "1.4.2" },
+  "to": { "eidolon": "spectra", "version": "4.2.11" },
+  "performative": "PROPOSE",
+  "edge_origin": "roster",
+  "objective": "harness.inject ISE-shape fixture — ise.assertion_grade is not one of the closed set (ISE S-1 refuse).",
+  "artifact": {
+    "kind": "scout-report",
+    "schema_version": "1.0",
+    "path": "payload.md",
+    "sha256": "686fa387caa368e6bbbfd5085808871aad7a3f50bc6f999c37cb8eb2d5ebdbab",
+    "size_bytes": 317
+  },
+  "constraints": {
+    "trust_level": "standard"
+  },
+  "ise": {
+    "assertion_grade": "bogus-grade"
+  },
+  "integrity": {
+    "method": "sha256",
+    "value": "686fa387caa368e6bbbfd5085808871aad7a3f50bc6f999c37cb8eb2d5ebdbab"
+  },
+  "trace": {
+    "ts": "2026-07-03T00:00:00Z",
+    "host": "raw",
+    "model": "test",
+    "tier": "standard"
+  }
+}
