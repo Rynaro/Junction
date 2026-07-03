@@ -1,0 +1,34 @@
+{
+  "envelope_version": "2.0",
+  "message_id": "4698cd82-9bb3-48c6-a3ea-ac1b84d7adf1",
+  "thread_id": "be772673-7986-4f08-9e91-53b8eb3c021a",
+  "parent_id": null,
+  "from": { "eidolon": "atlas", "version": "1.4.2" },
+  "to": { "eidolon": "spectra", "version": "4.2.11" },
+  "performative": "PROPOSE",
+  "edge_origin": "roster",
+  "objective": "harness.inject tamper fixture — integrity.value/artifact.sha256 agree with each other but not with payload.md's real bytes (L2 refuse).",
+  "artifact": {
+    "kind": "scout-report",
+    "schema_version": "1.0",
+    "path": "payload.md",
+    "sha256": "0c1c5e80bde54aeb14d1bef5e9d782949112d63c10dd7e7e35980e4ff9e1d8d8",
+    "size_bytes": 317
+  },
+  "constraints": {
+    "trust_level": "standard"
+  },
+  "ise": {
+    "assertion_grade": "validated"
+  },
+  "integrity": {
+    "method": "sha256",
+    "value": "0c1c5e80bde54aeb14d1bef5e9d782949112d63c10dd7e7e35980e4ff9e1d8d8"
+  },
+  "trace": {
+    "ts": "2026-07-03T00:00:00Z",
+    "host": "raw",
+    "model": "test",
+    "tier": "standard"
+  }
+}

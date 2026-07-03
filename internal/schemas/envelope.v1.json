@@ -107,6 +107,10 @@
       },
       "additionalProperties": false
     },
+    "ise": {
+      "$ref": "#/$defs/ise",
+      "description": "ISE trust-hierarchy block (optional). ECL v2.0 §6.5. Junction vendor note (0.4.0): added ahead of a full v2-native schema upgrade so harness.inject can enforce the ISE gates; mirrors ECL v2.0's $defs.ise verbatim for assertion_grade + provenance + receiver_authorization. The v2.1 verification sub-object (§6.5.8) is intentionally not vendored — out of scope for this change. Additive, backward-compatible schema change in the same spirit as the v0.2.0 envelope_version compat-window relaxation: a tolerant-reader posture, not a v2-native upgrade (VERSION stays pinned at eidolons-ecl v1.0.0)."
+    },
     "expected_response": {
       "type": "object",
       "properties": {
@@ -195,6 +199,68 @@
         }
       },
       "additionalProperties": false
+    },
+    "ise": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["assertion_grade"],
+      "properties": {
+        "assertion_grade": {
+          "type": "string",
+          "enum": ["unverified", "self-attested", "validated", "human-reviewed"],
+          "description": "Emitter's claim about how the artefact was produced. ECL v2.0 §6.5.2."
+        },
+        "provenance": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["methodology_version"],
+          "properties": {
+            "methodology_version": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]*-\\d+\\.\\d+\\.\\d+$",
+              "description": "Eidolon methodology + semver, e.g. 'spectra-4.3.1'."
+            },
+            "tool_surface": {
+              "type": "array",
+              "items": { "type": "string" },
+              "maxItems": 32
+            },
+            "lateral_consults": {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "type": "object",
+                "required": ["eidolon", "performative"],
+                "properties": {
+                  "eidolon": { "type": "string" },
+                  "performative": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "receiver_authorization": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "auto_route": {
+              "type": "boolean",
+              "default": true,
+              "description": "Receiver MAY hand the envelope to the next contracted edge without operator confirm. ECL v2.0 §6.5.3."
+            },
+            "auto_merge": {
+              "type": "boolean",
+              "default": false,
+              "description": "Receiver MAY merge the artefact into a mainline branch without operator confirm. ECL v2.0 §6.5.3."
+            },
+            "auto_deploy": {
+              "type": "boolean",
+              "default": false,
+              "description": "Receiver MAY deploy/publish without operator confirm. ECL v2.0 §6.5.3."
+            }
+          }
+        }
+      }
     }
   }
 }

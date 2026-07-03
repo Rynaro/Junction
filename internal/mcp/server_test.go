@@ -395,34 +395,26 @@ func TestToolsCall_Verify_ValidEnvelope(t *testing.T) {
 	}
 }
 
-// ─── tools/call — harness.inject (stub) ──────────────────────────────────────
+// ─── tools/call — harness.inject ─────────────────────────────────────────────
+//
+// harness.inject is implemented as of 0.4.0 — see inject_test.go for its
+// full test suite (happy path, tamper/edge/ISE refusals, trace-event
+// assertions). This file keeps only the malformed-arguments smoke test,
+// consistent with how harness.run/harness.verify's argument-shape tests
+// live here while their behavioural tests live closer to the feature.
 
-func TestToolsCall_Inject_Stub(t *testing.T) {
+func TestToolsCall_Inject_MissingThreadID(t *testing.T) {
 	t.Parallel()
 	srv := newTestServer(t)
-	req := `{"jsonrpc":"2.0","id":40,"method":"tools/call","params":{"name":"harness.inject","arguments":{"thread_id":"abc-123","envelope":{}}}}`
+	req := `{"jsonrpc":"2.0","id":40,"method":"tools/call","params":{"name":"harness.inject","arguments":{"envelope_path":"testdata/inject/happy.envelope.json"}}}`
 	got := roundtrip(t, srv, req)
 
 	result, ok := got["result"].(map[string]interface{})
 	if !ok {
 		t.Fatalf("result not a map: %T", got["result"])
 	}
-	// Stub is a valid tools/call response (isError:false), but payload ok:false.
-	if result["isError"] != false {
-		t.Errorf("isError = %v, want false (stub is a valid response)", result["isError"])
-	}
-	content := result["content"].([]interface{})
-	item := content[0].(map[string]interface{})
-	text, _ := item["text"].(string)
-	var payload map[string]interface{}
-	if err := json.Unmarshal([]byte(text), &payload); err != nil {
-		t.Fatalf("inject response text not JSON: %v\ntext: %s", err, text)
-	}
-	if payload["ok"] != false {
-		t.Errorf("inject payload ok = %v, want false (stub)", payload["ok"])
-	}
-	if payload["error"] == "" || payload["error"] == nil {
-		t.Errorf("inject payload missing error field")
+	if result["isError"] != true {
+		t.Errorf("isError = %v, want true for missing thread_id", result["isError"])
 	}
 }
 
@@ -498,7 +490,14 @@ func TestA3_PureRequestResponse(t *testing.T) {
 	}{
 		{"harness.plan_from_prompt", `{"prompt":"test"}`},
 		{"harness.verify", `{"envelope_path":"/nonexistent.json"}`},
-		{"harness.inject", `{"thread_id":"t1","envelope":{}}`},
+		// A nonexistent envelope_path (rather than an inline {} envelope) keeps
+		// this case on the same early-return, no-side-effect path as the
+		// harness.verify case above: handleInject fails at os.ReadFile before
+		// ever opening a trace journal, so this test — which runs in parallel
+		// with siblings and does not isolate JUNCTION_TRACE_ROOT — never
+		// touches the filesystem. See inject_test.go for behavioural coverage
+		// that does isolate a trace root per test.
+		{"harness.inject", `{"thread_id":"t1","envelope_path":"/nonexistent-inject-a3.json"}`},
 	}
 	for _, tc := range cases {
 		tc := tc

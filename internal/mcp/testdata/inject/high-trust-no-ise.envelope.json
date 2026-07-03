@@ -1,0 +1,31 @@
+{
+  "envelope_version": "2.0",
+  "message_id": "51d2cbc6-4309-4fb9-93c5-876b51b2e728",
+  "thread_id": "2d345015-5983-4f78-b85b-d1bc490d59ec",
+  "parent_id": null,
+  "from": { "eidolon": "atlas", "version": "1.4.2" },
+  "to": { "eidolon": "spectra", "version": "4.2.11" },
+  "performative": "PROPOSE",
+  "edge_origin": "roster",
+  "objective": "harness.inject trust-floor fixture — trust_level:high with no ise block (ISE S-3 refuse, ECL 2.1 promoted MUST posture).",
+  "artifact": {
+    "kind": "scout-report",
+    "schema_version": "1.0",
+    "path": "payload.md",
+    "sha256": "686fa387caa368e6bbbfd5085808871aad7a3f50bc6f999c37cb8eb2d5ebdbab",
+    "size_bytes": 317
+  },
+  "constraints": {
+    "trust_level": "high"
+  },
+  "integrity": {
+    "method": "sha256",
+    "value": "686fa387caa368e6bbbfd5085808871aad7a3f50bc6f999c37cb8eb2d5ebdbab"
+  },
+  "trace": {
+    "ts": "2026-07-03T00:00:00Z",
+    "host": "raw",
+    "model": "test",
+    "tier": "standard"
+  }
+}

@@ -99,29 +99,82 @@ type Trace struct {
 	Tier  string `json:"tier"`
 }
 
+// ISE mirrors the optional ise trust-hierarchy block introduced at ECL v2.0
+// §6.5. It composes with — and does not replace — Constraints.TrustLevel:
+// trust_level answers "how cautious should the receiver be?"; ise answers
+// "what specific authorities does the emitter claim, and what is the
+// receiver permitted to do?".
+type ISE struct {
+	// AssertionGrade is REQUIRED whenever the ise block is present (ECL
+	// §6.5.2). One of "unverified" | "self-attested" | "validated" |
+	// "human-reviewed". Not validated as an enum here (a Go string accepts
+	// any value on decode) — callers that need the closed-set check should
+	// use it (see internal/mcp's harness.inject ISE gates).
+	AssertionGrade string `json:"assertion_grade"`
+
+	// Provenance is OPTIONAL (ECL §6.5.2 "Provenance sub-object").
+	Provenance *ISEProvenance `json:"provenance,omitempty"`
+
+	// ReceiverAuthorization is OPTIONAL (ECL §6.5.3). Absent fields fall
+	// back to their spec defaults — see Envelope.AutoRouteAllowed.
+	ReceiverAuthorization *ISEReceiverAuthorization `json:"receiver_authorization,omitempty"`
+}
+
+// ISEProvenance mirrors ise.provenance (ECL §6.5.2).
+type ISEProvenance struct {
+	MethodologyVersion string              `json:"methodology_version"`
+	ToolSurface        []string            `json:"tool_surface,omitempty"`
+	LateralConsults    []ISELateralConsult `json:"lateral_consults,omitempty"`
+}
+
+// ISELateralConsult is one entry in ise.provenance.lateral_consults.
+type ISELateralConsult struct {
+	Eidolon      string `json:"eidolon"`
+	Performative string `json:"performative"`
+}
+
+// ISEReceiverAuthorization mirrors ise.receiver_authorization (ECL §6.5.3).
+// Fields are pointers so callers can distinguish "absent — spec default
+// applies" from an explicit false.
+type ISEReceiverAuthorization struct {
+	// AutoRoute defaults to true when absent: the receiver MAY hand the
+	// envelope to the next contracted edge without operator confirmation.
+	AutoRoute *bool `json:"auto_route,omitempty"`
+
+	// AutoMerge defaults to false when absent.
+	AutoMerge *bool `json:"auto_merge,omitempty"`
+
+	// AutoDeploy defaults to false when absent.
+	AutoDeploy *bool `json:"auto_deploy,omitempty"`
+}
+
 // Envelope is the canonical Go representation of an ECL v1.0 envelope
 // sidecar file. It mirrors the full structure of ecl-envelope.v1.json.
 //
 // Extension fields (x_*) are captured in Extensions to preserve round-trip
 // fidelity without polluting the typed surface.
 type Envelope struct {
-	EnvelopeVersion  string           `json:"envelope_version"`
-	MessageID        string           `json:"message_id"`
-	ThreadID         string           `json:"thread_id"`
-	ParentID         *string          `json:"parent_id"`
-	From             AgentRef         `json:"from"`
-	To               AgentRef         `json:"to"`
-	Performative     string           `json:"performative"`
-	EdgeOrigin       string           `json:"edge_origin,omitempty"`
-	Objective        string           `json:"objective"`
-	Artifact         Artifact         `json:"artifact"`
-	ContextDelta     *ContextDelta    `json:"context_delta,omitempty"`
-	Constraints      *Constraints     `json:"constraints,omitempty"`
+	EnvelopeVersion string        `json:"envelope_version"`
+	MessageID       string        `json:"message_id"`
+	ThreadID        string        `json:"thread_id"`
+	ParentID        *string       `json:"parent_id"`
+	From            AgentRef      `json:"from"`
+	To              AgentRef      `json:"to"`
+	Performative    string        `json:"performative"`
+	EdgeOrigin      string        `json:"edge_origin,omitempty"`
+	Objective       string        `json:"objective"`
+	Artifact        Artifact      `json:"artifact"`
+	ContextDelta    *ContextDelta `json:"context_delta,omitempty"`
+	Constraints     *Constraints  `json:"constraints,omitempty"`
+	// ISE is the optional ECL v2.0 §6.5 trust-hierarchy block. nil when the
+	// envelope carries no ise field (the common case for v1.x envelopes and
+	// most v2.0 envelopes — ise is OPTIONAL at emit per §6.5.1).
+	ISE              *ISE              `json:"ise,omitempty"`
 	ExpectedResponse *ExpectedResponse `json:"expected_response,omitempty"`
-	Confidence       *float64         `json:"confidence,omitempty"`
-	Assumptions      []string         `json:"assumptions,omitempty"`
-	Integrity        Integrity        `json:"integrity"`
-	Trace            Trace            `json:"trace"`
+	Confidence       *float64          `json:"confidence,omitempty"`
+	Assumptions      []string          `json:"assumptions,omitempty"`
+	Integrity        Integrity         `json:"integrity"`
+	Trace            Trace             `json:"trace"`
 
 	// Extensions captures any x_* vendor extension fields.
 	Extensions map[string]json.RawMessage `json:"-"`
@@ -213,6 +266,35 @@ func (e *Envelope) VerifyIntegrity(artifactPath string) error {
 			ErrIntegrityMismatch, digest, e.Integrity.Value)
 	}
 	return nil
+}
+
+// AutoRouteAllowed returns the effective ise.receiver_authorization.auto_route
+// value, applying the ECL §6.5.3 default (true) when the ise block, the
+// receiver_authorization sub-object, or the auto_route field itself is
+// absent.
+func (e *Envelope) AutoRouteAllowed() bool {
+	if e.ISE == nil || e.ISE.ReceiverAuthorization == nil || e.ISE.ReceiverAuthorization.AutoRoute == nil {
+		return true
+	}
+	return *e.ISE.ReceiverAuthorization.AutoRoute
+}
+
+// AutoMergeAllowed returns the effective ise.receiver_authorization.auto_merge
+// value, applying the ECL §6.5.3 default (false) when absent at any level.
+func (e *Envelope) AutoMergeAllowed() bool {
+	if e.ISE == nil || e.ISE.ReceiverAuthorization == nil || e.ISE.ReceiverAuthorization.AutoMerge == nil {
+		return false
+	}
+	return *e.ISE.ReceiverAuthorization.AutoMerge
+}
+
+// AutoDeployAllowed returns the effective ise.receiver_authorization.auto_deploy
+// value, applying the ECL §6.5.3 default (false) when absent at any level.
+func (e *Envelope) AutoDeployAllowed() bool {
+	if e.ISE == nil || e.ISE.ReceiverAuthorization == nil || e.ISE.ReceiverAuthorization.AutoDeploy == nil {
+		return false
+	}
+	return *e.ISE.ReceiverAuthorization.AutoDeploy
 }
 
 // sha256File computes the lowercase hex SHA-256 digest of the file at path.

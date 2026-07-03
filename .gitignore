@@ -8,6 +8,8 @@ coverage.html
 
 # Local state
 .junction/
+# 0.4.0: default trace root moved to .eidolons/.trace/ (ECL §5.1.1).
+.eidolons/
 
 # Editors
 .vscode/
