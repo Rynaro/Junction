@@ -2,7 +2,7 @@
 
 **ECL v2.0.2 production harness — dispatch Eidolons with contract-checked hand-offs.**
 
-Junction is a single-binary Go runtime that dispatches Eidolons (ATLAS, SPECTRA, APIVR-Δ, IDG, FORGE, VIGIL, Kupo, Vivi) over their installed entry points, treats every hand-off as an ECL envelope on disk, and verifies envelopes against the directed-edge contracts in `Rynaro/eidolons-ecl`. It is not a planner — the host LLM (Claude Code) is the planner in the two-phase model. Junction's role: invoke deterministic work, then hand control back to the host for reasoning.
+Junction is a single-binary Go runtime that dispatches Eidolons (Locke, SPECTRA, APIVR-Δ, Orran, Ignis, Nashu, Kupo, Vivi) over their installed entry points, treats every hand-off as an ECL envelope on disk, and verifies envelopes against the directed-edge contracts in `Rynaro/eidolons-ecl`. It is not a planner — the host LLM (Claude Code) is the planner in the two-phase model. Junction's role: invoke deterministic work, then hand control back to the host for reasoning.
 
 ## Quickstart
 
@@ -198,3 +198,13 @@ performative set remains closed at 10 per ECL §2.
 ## License
 
 Apache-2.0. See `LICENSE`.
+
+### Renamed agents
+
+`locke`, `orran`, `ignis` and `nashu` are the current IDs for `atlas`, `idg`,
+`forge` and `vigil`. Both spellings select the same contract and the installed
+entrypoint. Historical plans, traces and the pinned embedded graph keep their
+original names. An image override may use either spelling, for example
+`JUNCTION_EIDOLON_IMAGE_LOCKE` or `JUNCTION_EIDOLON_IMAGE_ATLAS`. Setting
+both to different values fails before the pull. Pre-rename image versions
+continue to use their original repository name.

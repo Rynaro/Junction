@@ -14,8 +14,10 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"reflect"
 	"sync"
 
+	"github.com/Rynaro/Junction/internal/identity"
 	"gopkg.in/yaml.v3"
 )
 
@@ -83,7 +85,7 @@ type ContextDelta struct {
 
 // edgeKey is the canonical lookup key: "<from>-to-<to>".
 func edgeKey(from, to string) string {
-	return from + "-to-" + to
+	return identity.Canonical(from) + "-to-" + identity.Canonical(to)
 }
 
 // Registry holds a parsed set of directed-edge contracts. It is the
@@ -124,8 +126,9 @@ func NewRegistry(dir string) (*Registry, []error) {
 			errs = append(errs, fmt.Errorf("contract: skipping %s: %w", filepath.Base(path), err))
 			continue
 		}
-		key := edgeKey(c.From, c.To)
-		r.contracts[key] = c
+		if err := r.add(c); err != nil {
+			errs = append(errs, err)
+		}
 	}
 	return r, errs
 }
@@ -160,10 +163,30 @@ func NewRegistryFromFS(fsys fs.FS, dir string) (*Registry, []error) {
 			errs = append(errs, fmt.Errorf("contract: parsing %s: %w", path, err))
 			continue
 		}
-		key := edgeKey(c.From, c.To)
-		r.contracts[key] = c
+		if err := r.add(c); err != nil {
+			errs = append(errs, err)
+		}
 	}
 	return r, errs
+}
+
+// Duplicate spellings must never contribute additional authority. A conflict
+// poisons the edge even for callers that accept a partially loaded registry.
+func (r *Registry) add(c *Contract) error {
+	key := edgeKey(c.From, c.To)
+	if prev, ok := r.contracts[key]; ok {
+		if prev != nil {
+			a, b := *prev, *c
+			a.From, a.To, a.Notes = b.From, b.To, b.Notes
+			if reflect.DeepEqual(a, b) {
+				return nil
+			}
+		}
+		r.contracts[key] = nil
+		return fmt.Errorf("conflicting contracts for %s", key)
+	}
+	r.contracts[key] = c
+	return nil
 }
 
 // parseContractBytes decodes contract YAML into a Contract struct.
@@ -188,7 +211,7 @@ func (r *Registry) Lookup(from, to string) (*Contract, error) {
 	defer r.mu.RUnlock()
 	key := edgeKey(from, to)
 	c, ok := r.contracts[key]
-	if !ok {
+	if !ok || c == nil {
 		searched := key + ".yaml"
 		if r.sourceDir != "" {
 			searched = filepath.Join(r.sourceDir, searched)
@@ -273,5 +296,11 @@ func (r *Registry) CheckWithOrigin(from, to, performative, edgeOrigin string) er
 func (r *Registry) Size() int {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
-	return len(r.contracts)
+	n := 0
+	for _, c := range r.contracts {
+		if c != nil {
+			n++
+		}
+	}
+	return n
 }

@@ -15,6 +15,8 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+
+	"github.com/Rynaro/Junction/internal/identity"
 )
 
 // Sentinel errors.
@@ -174,19 +176,37 @@ func (e *ShellExecutor) resolveEntrypoint(eidolon, subcommand string) (string, e
 	}
 	scriptName := sub + ".sh"
 
-	// 1. Project-local install: ./.eidolons/<eidolon>/commands/<sub>.sh
+	// Keep the local-before-cache order. Refuse two different entrypoints
+	// rather than resolving ambiguous installations by spelling.
+	type location struct{ base, suffix string }
+	var locations []location
 	if e.ProjectDir != "" {
-		local := filepath.Join(e.ProjectDir, ".eidolons", eidolon, "commands", scriptName)
-		if _, err := os.Stat(local); err == nil {
-			return local, nil
-		}
+		locations = append(locations, location{filepath.Join(e.ProjectDir, ".eidolons"), ""})
 	}
-
-	// 2. Cache fallback: <CacheDir>/<eidolon>@<version>/commands/<sub>.sh
 	if e.CacheDir != "" && e.EidolonVersion != "" {
-		cache := filepath.Join(e.CacheDir, eidolon+"@"+e.EidolonVersion, "commands", scriptName)
-		if _, err := os.Stat(cache); err == nil {
-			return cache, nil
+		locations = append(locations, location{e.CacheDir, "@" + e.EidolonVersion})
+	}
+	for _, root := range locations {
+		var selected string
+		var info os.FileInfo
+		for _, name := range identity.Names(eidolon) {
+			file := filepath.Join(root.base, name+root.suffix, "commands", scriptName)
+			stat, err := os.Stat(file)
+			if errors.Is(err, os.ErrNotExist) {
+				continue
+			}
+			if err != nil {
+				return "", fmt.Errorf("%w: %v", ErrEntrypointNotFound, err)
+			}
+			if info != nil && !os.SameFile(stat, info) {
+				return "", fmt.Errorf("%w: conflicting installations of %q", ErrEntrypointNotFound, eidolon)
+			}
+			if info == nil {
+				selected, info = file, stat
+			}
+		}
+		if selected != "" {
+			return selected, nil
 		}
 	}
 

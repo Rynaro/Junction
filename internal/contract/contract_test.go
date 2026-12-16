@@ -323,3 +323,40 @@ func TestLookup_NotFound(t *testing.T) {
 		t.Errorf("Lookup(nobody, nobody) = %v, want ErrEdgeNotDeclared", err)
 	}
 }
+
+func TestAliasGraph(t *testing.T) {
+	r := embeddedRegistry(t)
+	if r.Size() != 45 {
+		t.Fatalf("unexpected number of embedded edges: %d", r.Size())
+	}
+	names := map[string]string{"atlas": "locke", "idg": "orran", "forge": "ignis", "vigil": "nashu", "vivi": "vivi", "kupo": "kupo", "human": "human", "spectra": "spectra", "apivr": "apivr", "gilgamesh": "gilgamesh", "ramza": "ramza"}
+	for oldFrom, from := range names {
+		for oldTo, to := range names {
+			before, expectedErr := r.Lookup(oldFrom, oldTo)
+			for _, sender := range []string{oldFrom, from} {
+				for _, receiver := range []string{oldTo, to} {
+					got, err := r.Lookup(sender, receiver)
+					if got != before || (err == nil) != (expectedErr == nil) {
+						t.Fatalf("alias mismatch for %s -> %s", sender, receiver)
+					}
+				}
+			}
+		}
+	}
+	if r.Check("locke", "ignis", "DELEGATE") == nil || r.CheckEdge("locke", "ramza") == nil {
+		t.Fatal("rename widened embedded graph")
+	}
+}
+
+func TestAliasConflictBlocksEdge(t *testing.T) {
+	dir := t.TempDir()
+	for name, perf := range map[string]string{"atlas": "REQUEST", "locke": "DELEGATE"} {
+		if err := os.WriteFile(filepath.Join(dir, name+".yaml"), []byte("from: "+name+"\nto: forge\nperformatives_allowed: ["+perf+"]\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	r, errs := contract.NewRegistry(dir)
+	if len(errs) != 1 || r.Size() != 0 || r.CheckEdge("locke", "ignis") == nil {
+		t.Fatal("conflicting alias accepted")
+	}
+}

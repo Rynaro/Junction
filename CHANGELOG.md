@@ -10,6 +10,11 @@ targets — see `README.md` and the spec at
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-16
+
+### Changed
+- Junction recognizes Locke, Orran, Ignis and Nashu alongside ATLAS, IDG, FORGE and VIGIL. Dispatch keeps existing contracts, pinned images and original evidence.
+
 ## [0.4.0] - 2026-07-03
 
 ### Added
