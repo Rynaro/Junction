@@ -34,6 +34,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Rynaro/Junction/internal/identity"
 	"github.com/Rynaro/Junction/internal/trace"
 )
 
@@ -344,9 +345,19 @@ func (c *ContainerExecutor) probeDaemon(ctx context.Context) error {
 // (OQ-17).
 func (c *ContainerExecutor) resolveImage(ctx context.Context, eidolon, version string) (string, error) {
 	// 1. Env override.
-	envKey := "JUNCTION_EIDOLON_IMAGE_" + toEnvSlug(eidolon)
-	if img := os.Getenv(envKey); img != "" {
-		return img, nil
+	var override string
+	for _, name := range identity.Names(eidolon) {
+		img := os.Getenv("JUNCTION_EIDOLON_IMAGE_" + toEnvSlug(name))
+		if img == "" {
+			continue
+		}
+		if override != "" && override != img {
+			return "", fmt.Errorf("%w: conflicting image overrides for %s", ErrImageNotAvailable, eidolon)
+		}
+		override = img
+	}
+	if override != "" {
+		return override, nil
 	}
 
 	// 2. Pinned GHCR image — version must come from the plan (to.version).
@@ -358,7 +369,7 @@ func (c *ContainerExecutor) resolveImage(ctx context.Context, eidolon, version s
 			"Build-from-source fallback (OQ-17) is deferred to v0.2.",
 			ErrImageNotAvailable, eidolon, toEnvSlug(eidolon))
 	}
-	image := "ghcr.io/rynaro/" + strings.ToLower(eidolon) + ":" + version
+	image := "ghcr.io/rynaro/" + identity.ImageName(strings.ToLower(eidolon), version) + ":" + version
 
 	// Try pulling the image to verify availability.
 	_, _, err := c.runner().Run(ctx, nil, "docker", "pull", image)
